@@ -1,26 +1,24 @@
 import { Client } from "@stomp/stompjs";
 
-function createClient(destination, onMessage, logName) {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-
+export function connectEquipmentSocket(onMessage) {
     const client = new Client({
-        brokerURL: `${protocol}//${window.location.host}/ws`,
+        brokerURL: "ws://localhost:8080/ws",
         reconnectDelay: 5000,
 
         onConnect: () => {
-            console.log(`${logName} WebSocket connected`);
+            console.log("Equipment WebSocket connected");
 
-            client.subscribe(destination, (message) => {
+            client.subscribe("/topic/equipment-updates", (message) => {
                 onMessage(JSON.parse(message.body));
             });
         },
 
         onStompError: (frame) => {
-            console.error(`${logName} STOMP error:`, frame.headers.message);
+            console.error("Equipment STOMP error:", frame.headers.message);
         },
 
         onWebSocketError: (error) => {
-            console.error(`${logName} WebSocket error:`, error);
+            console.error("Equipment WebSocket error:", error);
         }
     });
 
@@ -29,18 +27,29 @@ function createClient(destination, onMessage, logName) {
     return () => client.deactivate();
 }
 
-export function connectEquipmentSocket(onMessage) {
-    return createClient(
-        "/topic/equipment-updates",
-        onMessage,
-        "Equipment"
-    );
-}
-
 export function connectEquipmentTypeSocket(onMessage) {
-    return createClient(
-        "/topic/equipment-type-updates",
-        onMessage,
-        "Equipment Type"
-    );
+    const client = new Client({
+        brokerURL: "ws://localhost:8080/ws",
+        reconnectDelay: 5000,
+
+        onConnect: () => {
+            console.log("Equipment Type WebSocket connected");
+
+            client.subscribe("/topic/equipment-type-updates", (message) => {
+                onMessage(JSON.parse(message.body));
+            });
+        },
+
+        onStompError: (frame) => {
+            console.error("Equipment Type STOMP error:", frame.headers.message);
+        },
+
+        onWebSocketError: (error) => {
+            console.error("Equipment Type WebSocket error:", error);
+        }
+    });
+
+    client.activate();
+
+    return () => client.deactivate();
 }
